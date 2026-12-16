@@ -1,0 +1,49 @@
+# 镜像由「编译服务端.bat」打好后，在 NAS 上 docker load。这里不再编译。
+# 默认只起寻址和中继。要域名 HTTPS 时再加 --profile domain。
+
+services:
+  openuu-coord:
+    image: openuu-coord:local
+    container_name: openuu-coord
+    restart: unless-stopped
+    environment:
+      - OPENUU_COORD_BIND=0.0.0.0:8787
+      - OPENUU_COORD_DATA=/app/data/devices.json
+      - RUST_LOG=info
+    volumes:
+      - coord_data:/app/data
+    ports:
+      - "8787:8787"
+
+  iroh-relay:
+    image: n0computer/iroh-relay:latest
+    container_name: openuu-iroh-relay
+    restart: unless-stopped
+    command: ["--dev"]
+    ports:
+      - "3340:3340"
+
+  caddy:
+    profiles: ["domain"]
+    image: caddy:2-alpine
+    container_name: openuu-caddy
+    restart: unless-stopped
+    environment:
+      - OPENUU_RELAY_DOMAIN=${OPENUU_RELAY_DOMAIN:-relay.example.com}
+      - OPENUU_COORD_DOMAIN=${OPENUU_COORD_DOMAIN:-coord.example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - openuu-coord
+      - iroh-relay
+
+volumes:
+  coord_data:
+  caddy_data:
+  caddy_config:
