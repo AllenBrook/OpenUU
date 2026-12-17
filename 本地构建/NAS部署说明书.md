@@ -6,18 +6,18 @@
 
 装完后重新打开命令行窗口，再双击脚本。脚本发现缺东西会停下来，不会编到一半才报缺编译器。
 
-| 程序 | 用来编什么 | 安装要求 |
-| :--- | :--- | :--- |
-| Rustup | Windows 和安卓客户端 | 安装后选择默认稳定版。https://rustup.rs/ |
-| 带 C++ 的 Visual Studio | Windows 客户端的 C++ 画面库 | 不限 2022。要有「使用 C++ 的桌面开发」。这台电脑的 2026 已具备，2019 没有 C++ 编译器 |
-| .NET SDK | Windows 客户端 | 工程目标是 net8.0-windows。已有更高版本 SDK，并且装了 8.0 桌面目标包时不用再装 .NET 8 SDK |
-| Go 1.27.4 或更新 | Windows 客户端里的可选 Tailscale 插件 | 官方 Windows 编译脚本每次都会编它。https://go.dev/dl/ |
-| Python 3 | 同上，收集插件许可说明 | 这台电脑已经有 Python 3.10 的话不用再装 |
-| Inno Setup 6 | 可选，生成 Windows 安装包 | 不装也能得到 `OpenUU.exe`。https://jrsoftware.org/isdl.php |
-| Temurin JDK 21 | 安卓 | 装完把 `JAVA_HOME` 指到该 JDK 目录。https://adoptium.net/temurin/releases/?version=21 |
-| Android Studio | 安卓 SDK | https://developer.android.com/studio |
-| Gradle 8.14 | 安卓打包 | https://gradle.org/releases/ 把其中的 `bin` 加入 PATH |
-| Docker Desktop | 不需要 | NAS 上已经有 Docker。Windows 上不要再装，以免影响 VirtualBox |
+| 程序                    | 用来编什么                        | 安装要求                                                                         |
+| :-------------------- | :--------------------------- | :--------------------------------------------------------------------------- |
+| Rustup                | Windows 和安卓客户端               | 安装后选择默认稳定版。https://rustup.rs/                                                |
+| 带 C++ 的 Visual Studio | Windows 客户端的 C++ 画面库         | 不限 2022。要有「使用 C++的桌面开发」。这台电脑的 2026 已具备，2019 没有 C++ 编译器                       |
+| .NET SDK              | Windows 客户端                  | 工程目标是 net8.0-windows。已有更高版本 SDK，并且装了 8.0 桌面目标包时不用再装 .NET 8 SDK               |
+| Go 1.27.4 或更新         | Windows 客户端里的可选 Tailscale 插件 | 官方 Windows 编译脚本每次都会编它。https://go.dev/dl/                                     |
+| Python 3              | 同上，收集插件许可说明                  | 这台电脑已经有 Python 3.10 的话不用再装                                                   |
+| Inno Setup 6          | 可选，生成 Windows 安装包            | 不装也能得到 `OpenUU.exe`。https://jrsoftware.org/isdl.php                          |
+| Temurin JDK 21        | 安卓                           | 装完把 `JAVA_HOME` 指到该 JDK 目录。https://adoptium.net/temurin/releases/?version=21 |
+| Android Studio        | 安卓 SDK                       | https://developer.android.com/studio                                         |
+| Gradle 8.14           | 安卓打包                         | https://gradle.org/releases/ 把其中的 `bin` 加入 PATH                              |
+| Docker Desktop        | 不需要                          | NAS 上已经有 Docker。Windows 上不要再装，以免影响 VirtualBox                                |
 
 Android Studio 打开后，用 SDK Manager 安装下面四项，版本不要换成别的：
 
@@ -32,7 +32,7 @@ Android Studio 打开后，用 SDK Manager 安装下面四项，版本不要换�
 
 改完环境变量后要新开一个窗口，再双击 BAT。
 
-## 2. 三个编译脚本
+## 2. 这台电脑上的脚本
 
 都在本目录，双击即可。编译过程需要联网下载语言依赖。
 
@@ -40,40 +40,25 @@ Android Studio 打开后，用 SDK Manager 安装下面四项，版本不要换�
 | :--- | :--- |
 | `编译Windows.bat` | `build\OpenUU-Windows\OpenUU.exe`。装了 Inno Setup 时还有 `build\OpenUU-Windows-x64-Setup.exe` |
 | `编译安卓.bat` | `build\OpenUU-Android.apk`。只编手机用的 arm64，调试签名，可直接装到自己的手机 |
-| `编译服务端.bat` | 现在不用。服务端改在 NAS 上构建 |
+| `同步源码到群晖.bat` | 把源码拷到 `\\nas.local\docker\openuu\code`，并写好根目录的 `docker-compose.yml`。不覆盖 `data` |
 
-## 3. 在 NAS 上部署
+## 3. 在群晖上部署
 
-对方没有发布寻址服务的现成镜像。NAS 上要做两件事：用本仓库源码构建寻址服务 `openuu-coord`，并拉取对方的中继镜像 `n0computer/iroh-relay` 和 Caddy 镜像 `caddy:2-alpine`。在 NAS 上构建会自动对上 NAS 的 CPU，不用在 Windows 上交叉编译。
+`\\nas.local\docker\openuu` 是这台服务的根目录。源码在 `code`，数据在 `data`。寻址服务的设备登记写在 `data\coord`，更新源码不会清掉它。
 
-1. 把整个 OpenUU 仓库拷到 NAS，例如 `/volume1/docker/openuu`。SSH 里要能执行 `docker`。
-2. 进入仓库的 `deploy` 目录，只构建并启动寻址和中继，不要启动 Caddy：
+1. 在这台 Windows 上双击 `同步源码到群晖.bat`。
+2. 群晖「控制面板 → 终端机和 SNMP」启用 SSH。Windows 命令行执行 `ssh 你的群晖用户名@nas.local`，然后：
 
 ```bash
-cd /volume1/docker/openuu/deploy
-docker compose up -d --build openuu-coord iroh-relay
-docker compose ps
+cd /volume2/docker/openuu
+sudo docker compose up -d --build openuu-coord iroh-relay
+sudo docker compose ps
 curl http://127.0.0.1:8787/health
 ```
 
-健康检查应返回 `"service":"openuu-coord"` 和 `"status":"ok"`。中继容器名是 `openuu-iroh-relay`，状态应为运行中。
+没有 `docker compose` 时，把空格换成短横线：`sudo docker-compose up -d --build openuu-coord iroh-relay`。
 
-上面这条命令会打开：
-
-- 寻址：`8787/tcp`
-- 中继：`3340/tcp`，另外还有官方编排里写好的 `3478/udp` 和 `7842/udp`
-
-NAS 管理网页通常已经占用 80 和 443，所以这条命令不起 Caddy，避免抢端口。家里局域网用下面的地址即可。
-
-要从外网用域名访问时，把域名解析到 NAS 的公网地址，在路由器转发 TCP `80`、`443`。确认这两口没有被管理界面占用后，在同一目录执行：
-
-```bash
-export OPENUU_COORD_DOMAIN=coord.你的域名
-export OPENUU_RELAY_DOMAIN=relay.你的域名
-docker compose up -d --build
-```
-
-这会多启动 Caddy。群晖如果没有 `docker compose` 命令，在「容器管理器 → 项目」里选择 `deploy/docker-compose.yml` 创建项目。第一次构建要带上源码目录，不能只拷这一个 yml。
+健康检查应返回 `"service":"openuu-coord"` 和 `"status":"ok"`。中继容器名是 `openuu-iroh-relay`。这条命令打开寻址 `8787/tcp`，以及中继 `3340/tcp`、`3478/udp`、`7842/udp`。不起 Caddy，避免占用群晖管理页用的 80 和 443。
 
 ## 4. 客户端怎么填
 
@@ -90,6 +75,6 @@ Windows 端和安卓端都安装第 2 节编译出来的文件。打开 **网络
 ## 5. 以后更新
 
 1. 在本仓库执行同步原仓库。外发审查有问题时先停下，等拍板后再合入。
-2. 合入之后重新双击这三个 BAT。
+2. 合入之后重新双击 `编译Windows.bat` 和 `编译安卓.bat`。
 3. 用新的 `OpenUU.exe` 和新的 APK 换掉已经安装的客户端。
-4. 把更新后的仓库再同步到 NAS，在 `deploy` 目录执行 `docker compose up -d --build openuu-coord iroh-relay`。寻址服务的设备登记在 Docker 卷里，重新构建不会清掉已登记的设备。
+4. 双击 `同步源码到群晖.bat`，再到群晖的 `/volume2/docker/openuu` 执行 `sudo docker compose up -d --build openuu-coord iroh-relay`。设备登记在 `data/coord`，重新构建不会清掉。

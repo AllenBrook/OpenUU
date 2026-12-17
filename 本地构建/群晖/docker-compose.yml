@@ -1,0 +1,29 @@
+# 在群晖的 /volume2/docker/openuu 下执行。
+# code 是源码，data 是数据。不要启动 Caddy，避免占用群晖的 80/443。
+
+services:
+  openuu-coord:
+    build:
+      context: ./code
+      dockerfile: deploy/Dockerfile.coord
+    image: openuu-coord:local
+    container_name: openuu-coord
+    restart: unless-stopped
+    environment:
+      - OPENUU_COORD_BIND=0.0.0.0:8787
+      - OPENUU_COORD_DATA=/app/data/devices.json
+      - RUST_LOG=info
+    volumes:
+      - ./data/coord:/app/data
+    ports:
+      - "8787:8787"
+
+  iroh-relay:
+    image: n0computer/iroh-relay:latest
+    container_name: openuu-iroh-relay
+    restart: unless-stopped
+    command: ["--dev"]
+    ports:
+      - "3340:3340"
+      - "3478:3478/udp"
+      - "7842:7842/udp"
